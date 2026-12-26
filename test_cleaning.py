@@ -1,5 +1,5 @@
 import pandas as pd
-from cleaning import add_row_type   # ยืมฟังก์ชันมาตรวจ
+from cleaning import add_row_type, combine_sheets  # ยืมฟังก์ชันมาตรวจ
 
 
 def test_add_row_type():
@@ -17,3 +17,19 @@ def test_add_row_type():
 
     # assert = ยืนยันว่าต้องจริง ถ้าไม่จริง testจะfail
     assert result["RowType"].tolist() == expected
+def test_combine_sheets():
+    # ชีต 1 จิ๋ว: วันที่ 1, 2, 3
+    sheet1 = pd.DataFrame({
+        "Invoice": ["A", "B", "C"],
+        "InvoiceDate": pd.to_datetime(["2010-12-01", "2010-12-02", "2010-12-03"]),
+    })
+    # ชีต 2 จิ๋ว: วันที่ 3, 4 (ใบ C ซ้ำกับชีต 1)
+    sheet2 = pd.DataFrame({
+        "Invoice": ["C", "D"],
+        "InvoiceDate": pd.to_datetime(["2010-12-03", "2010-12-04"]),
+    })
+
+    result = combine_sheets(sheet1, sheet2)
+
+    # ใบ C ต้องมีครั้งเดียว
+    assert result["Invoice"].tolist() == ["A", "B", "C", "D"]
