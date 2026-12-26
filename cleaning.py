@@ -33,3 +33,23 @@ if __name__ == "__main__":
 
     # หยิบตัวอย่างป้ายละ 3 แถว
     print(result.groupby("RowType").head(3)[cols])
+def combine_sheets(sheet1, sheet2):
+    """ต่อ 2 ชีตเข้าด้วยกัน โดยไม่ให้ช่วงเวลาที่ทับกันถูกนับซ้ำ"""
+    # วันเวลาแรกสุดของชีต 2
+    start2 = sheet2["InvoiceDate"].min()
+
+    # เก็บจากชีต 1 เฉพาะแถวที่เกิดก่อน start2
+    sheet1_only = sheet1[sheet1["InvoiceDate"] < start2]
+
+    # ต่อแนวตั้ง แล้วรันเลขแถวใหม่
+    return pd.concat([sheet1_only, sheet2], ignore_index=True)
+if __name__ == "__main__":
+    # คอลัมน์ที่เป็นรหัส ให้อ่านเป็นข้อความ
+    text_cols = {"Invoice": str, "StockCode": str, "Customer ID": str}
+
+    # sheet_name=0 คือชีตแรก, 1 คือชีตที่สอง
+    sheet1 = pd.read_excel("online_retail_II.xlsx", sheet_name=0, dtype=text_cols)
+    sheet2 = pd.read_excel("online_retail_II.xlsx", sheet_name=1, dtype=text_cols)
+
+    df = combine_sheets(sheet1, sheet2)
+    print(len(sheet1), len(sheet2), len(df))
