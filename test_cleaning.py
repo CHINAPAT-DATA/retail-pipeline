@@ -16,7 +16,7 @@ def test_add_row_type():
 
     # assert = ยืนยันว่าต้องจริง ถ้าไม่จริง testจะfail
     assert result["RowType"].tolist() == expected
-    python -m pytest -v
+    
 def test_combine_sheets():
     # ชีต 1 จิ๋ว: วันที่ 1, 2, 3
     sheet1 = pd.DataFrame({
