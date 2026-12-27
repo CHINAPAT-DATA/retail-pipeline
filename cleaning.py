@@ -22,6 +22,37 @@ def add_row_type(df):
     # ไม่มีCและราคา 0 และจำนวนมากกว่า 0
     df.loc[~is_cancel & is_free & (df["Quantity"] > 0), "RowType"] = "free_or_unknown"
     return df
+def add_item_type(df):
+    """ติดป้ายว่าแถวนี้เป็นของประเภทไหน"""
+    df = df.copy()
+
+    # แปลงรหัสเป็นตัวพิมพ์ใหญ่ก่อนเทียบ กันกรณี m กับ M
+    code = df["StockCode"].astype(str).str.upper()
+
+    # ตั้งต้นให้ทุกแถวเป็นสินค้า
+    df["ItemType"] = "product"
+
+    # ค่าส่ง
+    df.loc[code.isin(["POST", "DOT", "C2"]), "ItemType"] = "shipping"
+
+    # ค่าธรรมเนียม
+    df.loc[code.isin(["BANK CHARGES", "AMAZONFEE", "CRUK"]), "ItemType"] = "fee"
+
+    # บัตรของขวัญ (รหัสขึ้นต้น GIFT_)
+    df.loc[code.str.startswith("GIFT_"), "ItemType"] = "gift_card"
+
+    # รายการที่คีย์เองส่วนลด ของตัวอย่าง
+    df.loc[code == "M", "ItemType"] = "manual"
+    df.loc[code == "D", "ItemType"] = "discount"
+    df.loc[code == "S", "ItemType"] = "sample"
+
+    # รายการปรับบัญชี
+    df.loc[code.isin(["ADJUST", "ADJUST2", "B"]), "ItemType"] = "adjustment"
+
+    # ข้อมูลทดสอบระบบ (รหัสขึ้นต้น TEST)
+    df.loc[code.str.startswith("TEST"), "ItemType"] = "test"
+
+    return df
 if __name__ == "__main__":
     sample = pd.read_excel("online_retail_II.xlsx", nrows=1000)
 
@@ -43,13 +74,24 @@ def combine_sheets(sheet1, sheet2):
 
     # ต่อแนวตั้ง แล้วรันเลขแถวใหม่
     return pd.concat([sheet1_only, sheet2], ignore_index=True)
-if __name__ == "__main__":
-    # คอลัมน์ที่เป็นรหัส ให้อ่านเป็นข้อความ
+def load_data(path):
+    """อ่าน 2 ชีตจากไฟล์ Excel แล้วต่อเป็นตารางเดียว"""
+    # คอลัมน์รหัส ให้อ่านเป็นข้อความ
     text_cols = {"Invoice": str, "StockCode": str, "Customer ID": str}
 
-    # sheet_name=0 คือชีตแรก, 1 คือชีตที่สอง
-    sheet1 = pd.read_excel("online_retail_II.xlsx", sheet_name=0, dtype=text_cols)
-    sheet2 = pd.read_excel("online_retail_II.xlsx", sheet_name=1, dtype=text_cols)
+    sheet1 = pd.read_excel(path, sheet_name=0, dtype=text_cols)
+    sheet2 = pd.read_excel(path, sheet_name=1, dtype=text_cols)
 
-    df = combine_sheets(sheet1, sheet2)
-    print(len(sheet1), len(sheet2), len(df))
+
+    return combine_sheets(sheet1, sheet2)
+def clean_data(df):
+    """ทำความสะอาดครบทุกขั้นในคำสั่งเดียว"""
+    df = add_amount(df)       # เพิ่มคอลัมน์ Amount
+    df = add_row_type(df)     # เพิ่มคอลัมน์ RowType
+    df = add_item_type(df)    # เพิ่มคอลัมน์ ItemType
+    return df
+if __name__ == "__main__":
+    df = load_data("online_retail_II.xlsx")   # โหลดและต่อ 2 ชีต
+    df = clean_data(df)
+    print(len(df))
+    print(df.columns.tolist())   # ดูชื่อคอลัมน์ทั้งหมด
