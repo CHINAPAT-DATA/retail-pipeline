@@ -1,47 +1,57 @@
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL
+
 from cleaning import load_data, clean_data
 
-# อ่านค่าจากไฟล์ .env
 load_dotenv()
 
-# ประกอบที่อยู่ของฐานข้อมูล
-url = URL.create(
-    "postgresql+psycopg2",
-    username=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST"),
-    port=int(os.getenv("DB_PORT")),
-    database=os.getenv("DB_NAME"),
-)
+# โฟลเดอร์ที่ไฟล์นี้อยู่ ใช้หาไฟล์อื่นให้เจอ ไม่ว่าจะสั่งรันจากที่ไหน
+FOLDER = Path(__file__).parent
 
-# engine = ตัวจัดการการเชื่อมต่อ
-engine = create_engine(url)
 
-# อ่านและทำความสะอาด
-df = clean_data(load_data("online_retail_II.xlsx"))
+def get_engine():
+    """สร้างตัวเชื่อมต่อฐานข้อมูล"""
+    url = URL.create(
+        "postgresql+psycopg2",
+        username=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        host=os.getenv("DB_HOST"),
+        port=int(os.getenv("DB_PORT")),
+        database=os.getenv("DB_NAME"),
+    )
+    return create_engine(url)
 
-# ชื่อคอลัมน์เป็นตัวเล็ก และเปลี่ยนเว้นวรรคเป็น _
-df.columns = df.columns.str.lower().str.replace(" ", "_")
 
-# ส่งเข้าตาราง sales
-df.to_sql("sales", engine, if_exists="replace", index=False, chunksize=10_000)
+def load_sales():
+    """Task 3 1: อ่าน Excel ทำความสะอาด โหลดเข้าตาราง sales"""
+    df = clean_data(load_data(FOLDER / "online_retail_II.xlsx"))
+    df.columns = df.columns.str.lower().str.replace(" ", "_")
+    df.to_sql("sales", get_engine(), if_exists="replace", index=False, chunksize=10_000)
 
-# นับแถวในฐานข้อมูล
-with engine.connect() as conn:
-    print(conn.execute(text("SELECT COUNT(*) FROM sales")).scalar())
 
-# อ่านไฟล์ SQL ออกมาเป็นข้อความ
-with open("star_schema.sql", encoding="utf-8") as f:
-    schema_sql = f.read()
+def build_star_schema():
+    """Task 2: สร้าง dim และ fact จากไฟล์ SQL"""
+    schema_sql = (FOLDER / "star_schema.sql").read_text(encoding="utf-8")
+    with get_engine().begin() as conn:
+        conn.exec_driver_sql(schema_sql)
 
-# รัน SQL ทั้งไฟล์ (begin = สำเร็จค่อยบันทึก ถ้าพังจะย้อนกลับทั้งชุด)
-with engine.begin() as conn:
-    conn.exec_driver_sql(schema_sql)
 
-# ตรวจว่า fact_sales มีแถวครบ
-with engine.connect() as conn:
-    print("fact_sales:", conn.execute(text("SELECT COUNT(*) FROM fact_sales")).scalar())
+def check_rows():
+    """Task 3: sales กับ fact_sales ต้องมีแถวเท่ากัน"""
+    with get_engine().connect() as conn:
+        sales = conn.execute(text("SELECT COUNT(*) FROM sales")).scalar()
+        fact = conn.execute(text("SELECT COUNT(*) FROM fact_sales")).scalar()
+    print("sales:", sales, "fact_sales:", fact)
+    if sales != fact:
+        raise ValueError("จำนวนแถวไม่เท่ากัน")   # สั่งให้งานนี้ fail
+
+
+# รันไฟล์นี้ตรง ๆ = ทำ 3 งานตามลำดับ
+if __name__ == "__main__":
+    load_sales()
+    build_star_schema()
+    check_rows()
