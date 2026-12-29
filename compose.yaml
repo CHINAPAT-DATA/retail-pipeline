@@ -1,0 +1,28 @@
+services:
+  db:               # กล่องฐานข้อมูล
+    image: postgres:19
+    environment:                   # ตั้งuser/รหัส โดยอ่านค่าจาก.env
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pgdata:/var/lib/postgresql   # ที่เก็บข้อมูล 
+    healthcheck:                   # เช็กว่าฐานข้อมูลพร้อมรับงานหรือยัง
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      retries: 20
+
+  app:               # กล่องโค้ดของเรา
+    build: .               # สร้างจาก Dockerfile ในโฟลเดอร์นี้
+    env_file: .env
+    environment:
+      DB_HOST: db            # ในนี้เรียกฐานข้อมูลด้วยชื่อ service
+      DB_PORT: 5432
+    volumes:
+      - ./online_retail_II.xlsx:/app/online_retail_II.xlsx:ro
+    depends_on:
+      db:
+        condition: service_healthy #รอ db พร้อมก่อนค่อยรัน
+
+volumes:
+  pgdata:
