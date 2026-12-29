@@ -24,5 +24,25 @@ services:
       db:
         condition: service_healthy #รอ db พร้อมก่อนค่อยรัน
 
+  airflow:                      
+    build:
+      context: .
+      dockerfile: Dockerfile.airflow
+    command: standalone          # เปิดทุกส่วนของ Airflow ในกล่องเดียว
+    profiles: ["airflow"]        # รันเฉพาะตอนเรียกชื่อ
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      PYTHONPATH: /opt/airflow/project     # ให้หา load_to_db.py เจอ
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false" # ไม่เอา DAG ตัวอย่าง
+    ports:
+      - "127.0.0.1:8080:8080"    # เปิดเว็บได้จากเครื่องเราเท่านั้น
+    volumes:
+      - ./:/opt/airflow/project  # ให้กล่องเห็นโค้ดเรา
+      - ./dags:/opt/airflow/dags # ที่ที่ Airflow มองหา DAG
+    depends_on:
+      db:
+        condition: service_healthy
 volumes:
   pgdata:
