@@ -1,6 +1,16 @@
 # Retail Data Pipeline
 
-Excel → pandas cleaning → PostgreSQL → star schema, run with Docker Compose.
+## Tech stack
+Python (pandas, SQLAlchemy), pytest, PostgreSQL, SQL, Docker Compose
+
+## Pipeline
+```mermaid
+flowchart LR
+  A[Excel] --> B[Clean with pandas] --> C[(sales table)] --> D[(Star schema)]
+```
+
+## Tests
+`test_cleaning.py` has 4 tests for the cleaning logic. Run with `pytest`.
 
 ## Data
 [UCI Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) (CC BY 4.0), a UK online retailer. Currency: GBP.
