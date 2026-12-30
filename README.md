@@ -68,7 +68,7 @@ python -m pytest
 `fact_sales` (one item line per invoice), `dim_product`, `dim_customer`, `dim_country`, `dim_date`
 
 ## Key findings
-- Gross product sales: £19,754,456
+- Gross product sales: £19,700,954
 - Top product by net sales: REGENCY CAKESTAND 3 TIER (£314,513)
 - The UK is the largest market (net £16.2M)
 
