@@ -77,3 +77,8 @@ python -m pytest
 - `dim_date` has no days without transactions.
 - `fact_sales` keeps the date, not the time.
 - Some codes (e.g. DCGS*, PADS) are still counted as products.
+
+## Dashboard
+![Sales dashboard](images/dashboard.png)
+
+Power BI file: `dashboard.pbix`
