@@ -2,7 +2,7 @@ DROP TABLE IF EXISTS fact_sales, dim_product, dim_customer, dim_country, dim_dat
 
 -- สร้างตารางใหม่จากผลของ SELECT
 CREATE TABLE dim_product AS
-SELECT UPPER(stockcode) AS stockcode,
+SELECT UPPER(TRIM(stockcode)) AS stockcode,
        COALESCE(
            mode() WITHIN GROUP (ORDER BY description)
                FILTER (WHERE rowtype = 'sale'),
@@ -10,13 +10,13 @@ SELECT UPPER(stockcode) AS stockcode,
        ) AS description,
        MAX(itemtype) AS itemtype
 FROM sales
-GROUP BY UPPER(stockcode);
+GROUP BY UPPER(TRIM(stockcode));
 
 -- กำหนดว่า stockcode ห้ามซ้ำและห้ามว่าง
 ALTER TABLE dim_product ADD PRIMARY KEY (stockcode);
 
 SELECT (SELECT COUNT(*) FROM dim_product) AS dim_rows,
-       (SELECT COUNT(DISTINCT UPPER(stockcode)) FROM sales) AS sales_codes;
+       (SELECT COUNT(DISTINCT UPPER(TRIM(stockcode))) FROM sales) AS sales_codes;
 
 CREATE TABLE dim_customer AS
 SELECT DISTINCT customer_id          -- เลขซ้ำเอาครั้งเดียว
@@ -56,7 +56,7 @@ SELECT (SELECT COUNT(*) FROM dim_date) AS dim_rows,
 -- สร้าง fact 1 แถวในsales = 1 แถวในfact
 CREATE TABLE fact_sales AS
 SELECT invoice,
-       UPPER(stockcode) AS stockcode,      -- ต้องตัวใหญ่ให้ตรงกับ dim_product
+       UPPER(TRIM(stockcode)) AS stockcode,      -- ต้องตัวใหญ่ให้ตรงกับ dim_product
        customer_id,
        country,
        invoicedate::date AS full_date,     -- ให้ตรงกับ dim_date
